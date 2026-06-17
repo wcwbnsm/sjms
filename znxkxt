@@ -1,0 +1,370 @@
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Scanner;
+
+// 课程类
+class Course {
+    private String courseId;
+    private String courseName;
+    private String type;
+    private int credit;
+    private int maxNum;
+    private int selectedNum;
+    private String teacher;
+
+    public Course(String courseId, String courseName, String type, int credit, int maxNum, String teacher) {
+        this.courseId = courseId;
+        this.courseName = courseName;
+        this.type = type;
+        this.credit = credit;
+        this.maxNum = maxNum;
+        this.selectedNum = 0;
+        this.teacher = teacher;
+    }
+
+    public boolean addSelect() {
+        if (selectedNum < maxNum) {
+            selectedNum++;
+            return true;
+        }
+        return false;
+    }
+
+    public void reduceSelect() {
+        if (selectedNum > 0) {
+            selectedNum--;
+        }
+    }
+
+    public String getCourseId() { return courseId; }
+    public String getCourseName() { return courseName; }
+    public String getType() { return type; }
+    public int getCredit() { return credit; }
+    public int getMaxNum() { return maxNum; }
+    public int getSelectedNum() { return selectedNum; }
+    public String getTeacher() { return teacher; }
+
+    public void setCourseName(String courseName) { this.courseName = courseName; }
+    public void setType(String type) { this.type = type; }
+    public void setCredit(int credit) { this.credit = credit; }
+    public void setMaxNum(int maxNum) { this.maxNum = maxNum; }
+    public void setTeacher(String teacher) { this.teacher = teacher; }
+
+    @Override
+    public String toString() {
+        return "课程编号:" + courseId + " 名称:" + courseName + " 类型:" + type + " 学分:" + credit
+                + " 已选/容量:" + selectedNum + "/" + maxNum + " 教师:" + teacher;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Course course = (Course) o;
+        return Objects.equals(courseId, course.courseId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(courseId);
+    }
+}
+
+// 用户抽象类
+abstract class User {
+    private String userId;
+    private String username;
+    private String password;
+
+    public User(String userId, String username, String password) {
+        this.userId = userId;
+        this.username = username;
+        this.password = password;
+    }
+
+    public abstract void showMenu(CourseSystem system);
+
+    public boolean checkPwd(String inputPwd) {
+        return this.password.equals(inputPwd);
+    }
+
+    public String getUserId() { return userId; }
+    public String getUsername() { return username; }
+}
+
+// 学生类
+class Student extends User {
+    private List<Course> selectedCourses;
+
+    public Student(String userId, String username, String password) {
+        super(userId, username, password);
+        selectedCourses = new ArrayList<>();
+    }
+
+    public boolean selectCourse(Course course) {
+        if (selectedCourses.contains(course)) {
+            System.out.println("您已选该课程，不能重复选课");
+            return false;
+        }
+        if (!course.addSelect()) {
+            System.out.println("课程人数已满，选课失败");
+            return false;
+        }
+        selectedCourses.add(course);
+        System.out.println("选课成功");
+        return true;
+    }
+
+    public boolean dropCourse(String courseId) {
+        for (Course c : selectedCourses) {
+            if (c.getCourseId().equals(courseId)) {
+                c.reduceSelect();
+                selectedCourses.remove(c);
+                System.out.println("退课成功");
+                return true;
+            }
+        }
+        System.out.println("未找到该课程");
+        return false;
+    }
+
+    public void showMyCourse() {
+        System.out.println("====我的课表====");
+        if (selectedCourses.isEmpty()) {
+            System.out.println("暂无课程");
+            return;
+        }
+        for (Course c : selectedCourses) {
+            System.out.println(c);
+        }
+    }
+
+    public void smartRecommend(List<Course> allCourses) {
+        System.out.println("====智能推荐课程====");
+        if (selectedCourses.isEmpty()) {
+            System.out.println("无已选课程，无法推荐");
+            return;
+        }
+        String type = selectedCourses.get(0).getType();
+        boolean flag = false;
+        for (Course c : allCourses) {
+            if (c.getType().equals(type) && !selectedCourses.contains(c)) {
+                System.out.println(c);
+                flag = true;
+            }
+        }
+        if (!flag) System.out.println("无同类剩余课程");
+    }
+
+    @Override
+    public void showMenu(CourseSystem system) {
+        Scanner sc = new Scanner(System.in);
+        while (true) {
+            System.out.println("\n1.查看全部课程 2.选课 3.退课 4.我的课表 5.智能推荐 0.退出");
+            System.out.print("输入操作：");
+            int op = sc.nextInt();
+            switch (op) {
+                case 1:
+                    system.showAllCourse();
+                    break;
+                case 2:
+                    System.out.print("输入课程编号：");
+                    String cid = sc.next();
+                    Course target = system.getCourseById(cid);
+                    if (target == null) System.out.println("课程不存在");
+                    else selectCourse(target);
+                    break;
+                case 3:
+                    System.out.print("输入课程编号：");
+                    String did = sc.next();
+                    dropCourse(did);
+                    break;
+                case 4:
+                    showMyCourse();
+                    break;
+                case 5:
+                    smartRecommend(system.getAllCourse());
+                    break;
+                case 0:
+                    System.out.println("退出学生界面");
+                    return;
+                default:
+                    System.out.println("输入错误");
+            }
+        }
+    }
+}
+
+// 管理员类
+class Admin extends User {
+    public Admin(String userId, String username, String password) {
+        super(userId, username, password);
+    }
+
+    @Override
+    public void showMenu(CourseSystem system) {
+        Scanner sc = new Scanner(System.in);
+        while (true) {
+            System.out.println("\n1.查看课程 2.新增课程 3.删除课程 4.修改课程 0.退出");
+            System.out.print("输入操作：");
+            int op = sc.nextInt();
+            sc.nextLine();
+            switch (op) {
+                case 1:
+                    system.showAllCourse();
+                    break;
+                case 2:
+                    System.out.print("课程编号：");
+                    String id = sc.nextLine();
+                    System.out.print("课程名：");
+                    String name = sc.nextLine();
+                    System.out.print("类型：");
+                    String type = sc.nextLine();
+                    System.out.print("学分：");
+                    int credit = sc.nextInt();
+                    System.out.print("最大人数：");
+                    int max = sc.nextInt();
+                    sc.nextLine();
+                    System.out.print("教师：");
+                    String tea = sc.nextLine();
+                    system.addCourse(new Course(id, name, type, credit, max, tea));
+                    System.out.println("添加完成");
+                    break;
+                case 3:
+                    System.out.print("删除课程编号：");
+                    String delId = sc.next();
+                    system.deleteCourse(delId);
+                    break;
+                case 4:
+                    System.out.print("修改课程编号：");
+                    String editId = sc.next();
+                    Course edit = system.getCourseById(editId);
+                    if (edit == null) {
+                        System.out.println("不存在");
+                        break;
+                    }
+                    sc.nextLine();
+                    System.out.print("新名称(回车不修改)：");
+                    String newName = sc.nextLine();
+                    if (!newName.isBlank()) edit.setCourseName(newName);
+                    System.out.print("新类型(回车不修改)：");
+                    String newType = sc.nextLine();
+                    if (!newType.isBlank()) edit.setType(newType);
+                    System.out.print("新学分(0不修改)：");
+                    int cr = sc.nextInt();
+                    if (cr != 0) edit.setCredit(cr);
+                    System.out.print("新容量(0不修改)：");
+                    int mx = sc.nextInt();
+                    if (mx != 0) edit.setMaxNum(mx);
+                    sc.nextLine();
+                    System.out.print("新教师(回车不修改)：");
+                    String nt = sc.nextLine();
+                    if (!nt.isBlank()) edit.setTeacher(nt);
+                    System.out.println("修改成功");
+                    break;
+                case 0:
+                    System.out.println("退出管理员界面");
+                    return;
+                default:
+                    System.out.println("输入错误");
+            }
+        }
+    }
+}
+
+// 系统核心类
+class CourseSystem {
+    private List<User> userList;
+    private List<Course> courseList;
+
+    public CourseSystem() {
+        userList = new ArrayList<>();
+        courseList = new ArrayList<>();
+        initData();
+    }
+
+    private void initData() {
+        userList.add(new Admin("admin001", "管理员", "123456"));
+        userList.add(new Student("stu001", "张三", "111111"));
+        userList.add(new Student("stu002", "李四", "222222"));
+
+        courseList.add(new Course("C001", "高等数学", "理科", 4, 60, "王老师"));
+        courseList.add(new Course("C002", "Java程序设计", "工科", 3, 40, "李老师"));
+        courseList.add(new Course("C003", "大学语文", "文科", 2, 80, "张老师"));
+        courseList.add(new Course("C004", "油画基础", "艺术", 2, 30, "刘老师"));
+        courseList.add(new Course("C005", "数据结构", "工科", 4, 35, "赵老师"));
+    }
+
+    public User login(String uid, String pwd) {
+        for (User u : userList) {
+            if (u.getUserId().equals(uid) && u.checkPwd(pwd)) {
+                return u;
+            }
+        }
+        return null;
+    }
+
+    public void addCourse(Course c) {
+        if (!courseList.contains(c)) courseList.add(c);
+        else System.out.println("课程编号已存在");
+    }
+
+    public void deleteCourse(String cid) {
+        Course c = getCourseById(cid);
+        if (c == null) {
+            System.out.println("课程不存在");
+            return;
+        }
+        courseList.remove(c);
+        System.out.println("删除成功");
+    }
+
+    public Course getCourseById(String cid) {
+        for (Course c : courseList) {
+            if (c.getCourseId().equals(cid)) return c;
+        }
+        return null;
+    }
+
+    public void showAllCourse() {
+        System.out.println("====全部课程====");
+        for (Course c : courseList) System.out.println(c);
+    }
+
+    public List<Course> getAllCourse() {
+        return courseList;
+    }
+}
+
+// 主程序
+public class Main {
+    public static void main(String[] args) {
+        CourseSystem sys = new CourseSystem();
+        Scanner sc = new Scanner(System.in);
+        while (true) {
+            System.out.println("\n====智能选课系统====");
+            System.out.println("1.登录 0.退出系统");
+            System.out.print("请选择：");
+            int op = sc.nextInt();
+            if (op == 0) {
+                System.out.println("系统退出");
+                break;
+            } else if (op == 1) {
+                System.out.print("账号：");
+                String uid = sc.next();
+                System.out.print("密码：");
+                String pwd = sc.next();
+                User user = sys.login(uid, pwd);
+                if (user == null) System.out.println("账号或密码错误");
+                else {
+                    System.out.println("欢迎" + user.getUsername());
+                    user.showMenu(sys);
+                }
+            } else {
+                System.out.println("输入错误");
+            }
+        }
+        sc.close();
+    }
+}
